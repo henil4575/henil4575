@@ -32,9 +32,8 @@ classification and inference performance.
 
 ## Connect
 
-- LinkedIn: add your LinkedIn profile
-- Email: add a professional email address
-
+- LinkedIn: https://www.linkedin.com/in/henil-patel14/
+- Email: henilpatel8772@gmail.com
 <!--
 **henil4575/henil4575** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
 
