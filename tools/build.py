@@ -124,11 +124,11 @@ def size(mobile):
     return 440 if mobile else 846
 
 
-def frame(name, mobile, label, ground, edge, art, css="", defs="", top=None):
+def frame(name, mobile, label, ground, edge, art, css="", defs="", top=None, h=BH):
     """A cloth band: ground, art, then a narrow woven edge at both ends."""
     W = size(mobile)
     strip = ""
-    for y in (0, BH - 12):
+    for y in (0, h - 12):
         if y == 0 and top is not None:
             strip += top
             continue
@@ -136,8 +136,8 @@ def frame(name, mobile, label, ground, edge, art, css="", defs="", top=None):
         p, base = W / count, y if y == 0 else y + 12
         teeth = lambda yy: [((i + 0.5) * p - t, (i + 0.5) * p + t) for i in range(count) for t in [p / 2 * (1 - abs(yy - base) / 13)]]
         strip += rect(0, y, W, 12, edge[0]) + thread(edge[1], weave(teeth, y, y + 12, 5, 0.4, 3), 3.1)
-    body = f'<g clip-path="url(#cl)">{rect(0, 0, W, BH, ground)}{art}{strip}</g>{rect(0, 0, W, BH, "url(#tx)")}'
-    svg(name + ("-mobile" if mobile else ""), W, BH, label, body, css, clip(W, BH) + defs)
+    body = f'<g clip-path="url(#cl)">{rect(0, 0, W, h, ground)}{art}{strip}</g>{rect(0, 0, W, h, "url(#tx)")}'
+    svg(name + ("-mobile" if mobile else ""), W, h, label, body, css, clip(W, h) + defs)
 
 
 def frames(name, points):
@@ -292,47 +292,37 @@ def anomaly(m):
           INDIGO, (TURMERIC, INDIGO_D), "".join(art), css)
 
 
-# Leaderboard: five threads trade places as scores come in.
-def leaderboard(m):
-    W, T = size(m), 16
-    now = W - (150 if m else 200)
-    lanes = [36, 70, 104, 138, 172]
-    order = [[0, 1, 2, 3, 4], [1, 0, 2, 4, 3], [1, 2, 0, 4, 3], [2, 1, 4, 0, 3], [2, 4, 1, 0, 3], [4, 2, 0, 1, 3], [4, 0, 2, 3, 1], [0, 4, 2, 3, 1], [0, 1, 4, 2, 3]]
-    # order[k][lane] = thread; the last hands back to the first.
-    K, seg = len(order), 128
-    loop = K * seg
-    col = [MADDER, WATER, IVORY, LEAF, INDIGO]
-    rank = [[o.index(t) for o in order] for t in range(5)]
-    ease = lambda u: u * u * (3 - 2 * u)
-    def y_at(t, x):
-        x %= loop
-        k = int(x // seg)
-        u = min(1, max(0, (x - k * seg - 34) / (seg - 34)))
-        a, b = lanes[rank[t][k]], lanes[rank[t][(k + 1) % K]]
-        return a + (b - a) * ease(u)
-    art, css = [], frames("run", [(0, "transform:translateX(0)"), (100, f"transform:translateX(-{loop}px)")])
-    ropes, heads = [], []
-    span = int((loop + now) / 16) + 2
-    for t in (4, 3, 2, 1, 0):
-        d = "M" + "L".join(f"{j * 16} {n(y_at(t, j * 16))}" for j in range(span))
-        ropes.append(f'<path stroke="{TURMERIC}" stroke-width="19" stroke-linejoin="round" d="{d}"/><path stroke="{col[t]}" stroke-width="12" stroke-linejoin="round" d="{d}"/>'
-                     f'<path stroke="#000" stroke-opacity=".22" stroke-width="12" stroke-dasharray="2 5" d="{d}"/>')
-        steps = 72
-        css += frames(f"h{t}", [(100 * j / steps, f"transform:translateY({n(y_at(t, now + loop * j / steps))}px)") for j in range(steps + 1)])
-        css += f".h{t}{{transform:translateY({n(y_at(t, now))}px);animation:h{t} {T}s linear infinite}}"
-        shape = thread(PLUM_D, weave(rhomb(now, 0, 21, 19), -20, 20, 60 + t, 0.6)) + thread(col[t], weave(rhomb(now, 0, 14, 13), -16, 16, 61 + t, 0.6)) \
-            + thread(TURMERIC, weave(rhomb(now, 0, 5, 5), -6, 6, 1, 0))
-        heads.append(f'<g class="h{t}">{shape}</g>')
-    art.append(f'<g clip-path="url(#past)"><g class="run">{"".join(ropes)}</g></g>' + "".join(heads))
-    x = now + (32 if m else 40)
-    fs = 22 if m else 25
-    br = f"M{x + 4} {lanes[1] - 9}h-7V{lanes[2] + 9}h7M{x + 4} {lanes[3] - 9}h-7V{lanes[4] + 9}h7"
-    art.append(f'<path stroke="{PLUM_D}" stroke-width="3" d="{br}"/>')
-    art.append(text("Legend", x + 12, lanes[0] + fs * 0.34, fs, PLUM_D) + text("Elite", x + 12, (lanes[1] + lanes[2]) / 2 + fs * 0.34, fs, PLUM_D)
-               + text("Top 10", x + 12, (lanes[3] + lanes[4]) / 2 + fs * 0.34, fs, PLUM_D))
-    css += f".run{{animation:run {T}s linear infinite}}"
-    frame("leaderboard", m, "Five colored threads trade places on a live leaderboard, earning the badges Legend, Elite and Top 10.",
-          TURMERIC, (PLUM, CORAL), "".join(art), css, f'<clipPath id="past"><path d="M0 0H{now}V{BH}H0z"/></clipPath>')
+# E-commerce analytics: a chart of the project's own data, woven bar by bar.
+# Sums of "Total Revenue" by category over the 240 orders in backend/data.csv.
+REVENUE = [("Electronics", 34982), ("Home appliances", 18646), ("Sports", 14327),
+           ("Clothing", 8129), ("Beauty", 2622), ("Books", 1862)]
+
+
+def sales(m):
+    W, H, T = size(m), 236, 10
+    fs, line, y0 = (18 if m else 21), 27, 56
+    x0 = 160 if m else 214
+    room = W - x0 - (94 if m else 110)
+    art = [text("Revenue by category, January to August 2024", 18 if m else 40, 40, 18 if m else 20, PLUM_D)]
+    css = ""
+    for i, (label, value) in enumerate(REVENUE):
+        y, w = y0 + i * line, room * value / REVENUE[0][1]
+        base = y + fs * 0.86
+        art.append(text(label, x0 - 14, base, fs, PLUM_D, "end"))
+        bar = weave(lambda yy: [(x0, x0 + w)], y, y + 20, 30 + i, 0)
+        art.append(f'<g class="b b{i}">{thread(INDIGO, bar, 3.7)}</g>')
+        art.append(f'<g class="v v{i}" transform="translate({n(x0 + w)} 0)">{text(f"${value / 1000:.1f}k", 22, base, fs, PLUM_D)}</g>')
+        art.append(f'<g class="s s{i}" style="--w:{n(w)}px"><path fill="{IVORY}" stroke="{INDIGO_D}" stroke-width="2.5" d="M{x0 - 11} {y + 10}l11-9 11 9-11 9z"/></g>')
+        a, b = 4 + i * 5, 4 + i * 5 + 9
+        ease = "animation-timing-function:cubic-bezier(.3,.1,.2,1)"
+        css += frames(f"b{i}", [(0, "transform:scaleX(0)"), (a, f"transform:scaleX(0);{ease}"), (b, "transform:scaleX(1)"), (94, f"transform:scaleX(1);{ease}"), (100, "transform:scaleX(0)")])
+        css += frames(f"s{i}", [(0, "transform:none"), (a, f"transform:none;{ease}"), (b, f"transform:translateX({n(w)}px)"), (94, f"transform:translateX({n(w)}px);{ease}"), (100, "transform:none")])
+        css += frames(f"v{i}", [(0, "opacity:0"), (b - 2, "opacity:0"), (b + 1, "opacity:1"), (92, "opacity:1"), (94, "opacity:0"), (100, "opacity:0")])
+        css += f".b{i}{{animation-name:b{i}}}.s{i}{{animation-name:s{i}}}.v{i}{{animation-name:v{i}}}"
+    art.append(f'<path stroke="{PLUM_D}" stroke-width="2.5" d="M{x0} {y0 - 3}V{y0 + 6 * line - 3}"/>')
+    css = f".b,.s,.v{{animation-duration:{T}s;animation-iteration-count:infinite}}.b{{transform-origin:{x0}px 0}}.s{{transform:translateX(var(--w))}}" + css
+    label = "Bars woven from the project's data, revenue by category from January to August 2024: " + ", ".join(f"{k} ${v / 1000:.1f}k" for k, v in REVENUE)
+    frame("sales-analytics", m, label, TURMERIC, (PLUM, CORAL), "".join(art), css, h=H)
 
 
 # HistoriAI: a question goes down the stepwell and an answer comes back up.
@@ -406,6 +396,197 @@ def historiai(m):
     )
     frame("historiai", m, "A question hops down the steps of an Indian stepwell into the water, gathers three passages, and climbs back out as an answer.",
           PLUM, (TURMERIC, MADDER), "".join(art), css, f'<clipPath id="pool"><rect x="{n(x0)}" y="{wy}" width="{n(x1 - x0)}" height="36"/></clipPath>')
+
+
+# Experience -----------------------------------------------------------------
+SKIN, SKIN_D = "#C98A5B", "#A56A40"
+
+
+def oval(cx, cy, rx, ry):
+    return lambda y: [(cx - rx * k, cx + rx * k)] if abs(y - cy) < ry and (k := (1 - ((y - cy) / ry) ** 2) ** 0.5) else []
+
+
+def box(x, y, w, h):
+    return lambda yy: [(x, x + w)] if y <= yy < y + h else []
+
+
+def corners(x, y, w, h, a=10):
+    return (f"M{n(x)} {n(y + a)}v-{a}h{a}M{n(x + w - a)} {n(y)}h{a}v{a}"
+            f"M{n(x + w)} {n(y + h - a)}v{a}h-{a}M{n(x + a)} {n(y + h)}h-{a}v-{a}")
+
+
+def shown(name, a, b, fade=1.2):
+    """Visible between a% and b% of the loop."""
+    return frames(name, [(0, "opacity:0"), (a, "opacity:0"), (a + fade, "opacity:1"), (b - fade, "opacity:1"), (b, "opacity:0"), (100, "opacity:0")])
+
+
+# Recruitronix: the interviewer asks, hears the answer, and notices a glance away.
+def recruitronix(m):
+    W, H, T = size(m), 240, 13
+    TEAL, TEAL_D = "#12616B", "#0C454D"
+    py, ph = 28, 152
+    ax, aw = (14, 116) if m else (40, 176)
+    bw = 184 if m else 268
+    bx = W - bw - (14 if m else 40)
+    art = [thread(TEAL_D, weave(many([rhomb((i + 0.5) * 47, 104, 22, 60) for i in range(int(W / 47) + 1)]), 14, H - 14, 3))]
+    for x, w in ((ax, aw), (bx, bw)):
+        art.append(rect(x, py, w, ph, INDIGO_D) + f'<path stroke="{IVORY}" stroke-opacity=".55" stroke-width="3" d="M{x} {py}h{w}v{ph}h-{w}z"/>')
+    # Interviewer: a woven diamond with a voice.
+    c, cy = ax + aw / 2, py + ph / 2
+    hw = 50 if m else 64
+    for f, col, k in ((rhomb(c, cy, hw, 66), TURMERIC, 1), (rhomb(c, cy, hw * 0.82, 54), MADDER, 2), (rhomb(c, cy, hw * 0.68, 45), IVORY, 3)):
+        art.append(thread(col, weave(f, py, py + ph, k, 1)))
+    art.append(f'<g class="blink" style="transform-origin:{c}px {cy - 5}px">{rect(c - 15, cy - 11, 9, 12, INDIGO_D)}{rect(c + 6, cy - 11, 9, 12, INDIGO_D)}</g>')
+    art.append('<g class="ask">' + "".join(f'<path class="eq" style="transform-origin:{n(c)}px {cy + 15}px;animation-delay:{-i * 0.17:.2f}s" stroke="{MADDER}" stroke-width="4" d="M{n(c - 12 + i * 6)} {cy + 8}v14"/>' for i in range(5)) + "</g>")
+    art.append(f'<path class="hush" stroke="{MADDER}" stroke-width="4" d="M{n(c - 13)} {cy + 15}h26"/>')
+    # Candidate.
+    d, hy = bx + bw * (0.42 if m else 0.45), py + 66
+    bust = many([oval(d, py + ph + 14, 74 if not m else 66, 52)])
+    inner = lambda f: clipped(f, box(bx + 2, py + 2, bw - 4, ph - 2))
+    art.append(thread(CORAL, weave(inner(bust), py, py + ph, 4, 1)))
+    art.append(thread(SKIN_D, weave(box(d - 13, hy + 28, 26, 28), py, py + ph, 5, 0.8)))
+    hair = many([lambda y: oval(d, hy - 8, 41, 46)(y) if y < hy + 2 else []])
+    art.append(thread("#2B1720", weave(hair, py, py + ph, 6, 1.2)))
+    art.append(thread(SKIN, weave(many([oval(d - 36, hy + 6, 7, 10), oval(d + 36, hy + 6, 7, 10)]), py, py + ph, 7, 0.4)))
+    art.append(thread(SKIN, weave(lambda y: oval(d, hy + 2, 34, 41)(y) if y > hy - 22 else [], py, py + ph, 8, 0.6)))
+    art.append(thread("#2B1720", f"M{n(d - 23)} {hy - 12}h15M{n(d + 8)} {hy - 12}h15"))
+    for s in (-15, 15):
+        art.append(f'<ellipse cx="{n(d + s)}" cy="{hy}" rx="9" ry="6" fill="#fff"/><g class="look"><circle cx="{n(d + s)}" cy="{hy}" r="4.4" fill="#2B1720"/></g>')
+    art.append(f'<path stroke="{SKIN_D}" stroke-width="3" d="M{n(d)} {hy + 5}v10h-4"/>')
+    art.append(f'<g class="lips" style="transform-origin:{n(d)}px {hy + 25}px"><ellipse cx="{n(d)}" cy="{hy + 25}" rx="11" ry="6.5" fill="#7A1F2B"/><path stroke="#fff" stroke-width="2.4" d="M{n(d - 6)} {hy + 21.6}h12"/></g>')
+    # Trackers: pupils always, lips while speaking, a warning on a glance away.
+    art.append(f'<g class="calm"><path stroke="{WATER}" stroke-width="4" d="{corners(d - 54, hy - 20, 108, 36, 11)}"/></g>')
+    art.append(f'<g class="say2"><path stroke="{TURMERIC}" stroke-width="4" d="{corners(d - 25, hy + 11, 50, 28, 8)}"/>'
+               + "".join(f'<circle cx="{n(d + x)}" cy="{n(hy + 25 + y)}" r="2.4" fill="{IVORY}"/>' for x, y in ((-12, 0), (12, 0), (-5, -7), (5, -7), (0, 8))) + "</g>")
+    px = bx + bw - (34 if m else 46)
+    phone = f'<path fill="#0B0F24" stroke="{IVORY}" stroke-width="2.5" d="M{px - 12} {py + 84}h24v44h-24z"/>' + rect(px - 8, py + 89, 16, 29, WATER)
+    art.append(f'<g class="phone">{phone}</g>')
+    art.append(f'<g class="alert"><path stroke="{CORAL}" stroke-width="5" d="{corners(d - 54, hy - 20, 108, 36, 13)}{corners(px - 21, py + 76, 42, 60, 9)}"/>'
+               f'<path stroke="{CORAL}" stroke-width="5" d="M{bx} {py}h{bw}v{ph}h-{bw}z"/></g>')
+    # Speech between the two, and the transcript under it.
+    x0, x1 = ax + aw + 14, bx - 14
+    count = int((x1 - x0) / 11)
+    gap = (x1 - x0) / count
+    rng = random.Random(4)
+    tall = [rng.uniform(8, 26) for _ in range(count)]
+    for cls, col, sign in (("qw", TURMERIC, 1), ("aw", CORAL, -1)):
+        art.append(f'<g class="{cls}">' + "".join(
+            f'<path class="eq" style="transform-origin:{n(x0 + (i + 0.5) * gap)}px 76px;animation-delay:{n(sign * i * 0.09 - 5)}s" stroke="{col}" stroke-width="5" stroke-linecap="round" d="M{n(x0 + (i + 0.5) * gap)} {n(76 - t)}v{n(2 * t)}"/>'
+            for i, t in enumerate(tall)) + "</g>")
+    for i, share in enumerate((1, 0.86, 0.6)):
+        y = 126 + i * 15
+        art.append(f'<path class="tr t{i}" pathLength="100" stroke-dasharray="100 100" stroke="{IVORY}" stroke-width="5" d="M{x0} {y}h{n((x1 - x0) * share)}"/>')
+    says = ["Asks each question out loud", "Transcribes the answer and reads lips", "Flags a glance at another screen"]
+    fs = 21 if m else 24
+    for i, s in enumerate(says):
+        art.append(f'<g class="c{i}">{text(s, W / 2, 212, fs, IVORY, "middle")}</g>')
+    q, a, g = (2, 32), (34, 64), (67, 93)
+    css = (
+        shown("q", *q) + shown("a", *a) + shown("g", *g) + shown("hush", 0, 0.1)
+        + frames("nq", [(0, "opacity:1"), (q[0], "opacity:1"), (q[0] + 1, "opacity:0"), (q[1] - 1, "opacity:0"), (q[1], "opacity:1"), (100, "opacity:1")])
+        + frames("ng", [(0, "opacity:1"), (g[0] + 2, "opacity:1"), (g[0] + 3, "opacity:0"), (g[1] - 1, "opacity:0"), (g[1], "opacity:1"), (100, "opacity:1")])
+        + frames("ga", [(0, "opacity:0"), (g[0] + 2, "opacity:0"), (g[0] + 3, "opacity:1"), (g[0] + 7, "opacity:.35"), (g[0] + 11, "opacity:1"), (g[1] - 1, "opacity:1"), (g[1], "opacity:0"), (100, "opacity:0")])
+        + frames("look", [(0, "transform:none"), (g[0], "transform:none"), (g[0] + 2, "transform:translate(4px,2px)"), (g[1] - 3, "transform:translate(4px,2px)"), (g[1] - 1, "transform:none"), (100, "transform:none")])
+        + frames("ph", [(0, "transform:translateY(90px);opacity:0"), (g[0] - 2, "transform:translateY(90px);opacity:0"), (g[0] + 1, "transform:none;opacity:1"), (g[1] - 3, "transform:none;opacity:1"), (g[1], "transform:translateY(90px);opacity:0"), (100, "transform:translateY(90px);opacity:0")])
+        + frames("lips", [(0, "transform:scaleY(.3)"), (a[0], "transform:scaleY(.3)")] + [(a[0] + 2 + k * 2.6, f"transform:scale({(1, 0.8, 1.1)[k % 3]},{(1.1, 0.4, 0.8, 0.35)[k % 4]})") for k in range(10)] + [(a[1], "transform:scaleY(.3)"), (100, "transform:scaleY(.3)")])
+    )
+    for i in range(3):
+        s0 = a[0] + 2 + i * 9
+        css += frames(f"t{i}", [(0, "stroke-dashoffset:100"), (s0, "stroke-dashoffset:100"), (s0 + 8.5, "stroke-dashoffset:0"), (96, "stroke-dashoffset:0;opacity:1"), (99, "stroke-dashoffset:0;opacity:0"), (100, "stroke-dashoffset:100;opacity:0")])
+        css += f".t{i}{{animation-name:t{i}}}"
+    css += (
+        "@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}.eq{animation:eq .9s ease-in-out infinite}"
+        "@keyframes blink{0%,92%,100%{transform:none}96%{transform:scaleY(.1)}}.blink{animation:blink 4s infinite}"
+        f".ask,.qw,.aw,.say2,.calm,.alert,.look,.phone,.lips,.tr,.c0,.c1,.c2,.hush{{animation-duration:{T}s;animation-iteration-count:infinite;animation-timing-function:linear}}"
+        ".ask,.qw,.alert,.phone,.c0,.c2{opacity:0}.ask,.qw,.c0{animation-name:q}.aw,.say2,.c1{animation-name:a}.c2{animation-name:g}"
+        ".hush{animation-name:nq}.calm{animation-name:ng}.alert{animation-name:ga}.look{animation-name:look}.phone{animation-name:ph}.lips{animation-name:lips}"
+    )
+    frame("recruitronix", m, "Recruitronix interviews a candidate: it asks a question out loud, transcribes the answer while reading lips, then flags the moment their eyes move to a phone.",
+          TEAL, (CORAL, INDIGO_D), "".join(art), css, h=H)
+
+
+# Prodigy: a hand changes gesture and a phone names it; a scanner names the food.
+CALORIES = [("Pizza", 285), ("Donuts", 452), ("Samosa", 262)]  # from calorie_dict in the project's notebook
+
+
+def prodigy(m):
+    W, H = size(m), 404 if m else 212
+    half = W if m else W / 2
+    art = [thread(MADDER_D, weave(many([ring((i + 0.5) * 60, (j + 0.5) * 100, 30, 50, 6) for i in range(int(W / 60) + 1) for j in range(5)]), 12, H - 12, 3))]
+    # The hand. Each finger folds from its knuckle.
+    hx, ky, T = (128 if m else 128), 112, 9
+    fingers = [(-32, 54), (-15, 63), (2, 57), (19, 43)]
+    def tip(x, top, w=14):
+        return lambda y: [] if y < top else [(x + 3, x + w - 3)] if y < top + 4 else [(x, x + w)]
+    hand = [f'<g class="th" style="transform-origin:{hx - 26}px 158px"><g transform="rotate(-48 {hx - 26} 158)">{thread(SKIN, weave(tip(hx - 34, 108, 16), 108, 158, 2, 0.6))}</g></g>']
+    for k, (dx, ln) in enumerate(fingers):
+        hand.append(f'<g class="f{k}" style="transform-origin:0 {ky + 6}px">{thread(SKIN, weave(tip(hx + dx, ky - ln), ky - ln, ky + 6, 5 + k, 0.5))}'
+                    f'{thread(SKIN_D, f"M{hx + dx + 2} {ky - ln * 0.45:.0f}h10", 2.5)}</g>')
+    hand.append(thread(SKIN, weave(lambda y: [(hx - 32, hx + 33)] if y < 158 else [(hx - 24, hx + 25)] if y < 168 else [(hx - 18, hx + 19)], ky, 204, 9, 0.6)))
+    hand.append(f'<path stroke="{SKIN_D}" stroke-width="3" d="M{hx - 22} 134q20 12 44-4M{hx - 22} 126q-2 16 12 30"/>')
+    art.append("".join(hand))
+    art.append(f'<path stroke="{TURMERIC}" stroke-width="4" d="{corners(hx - 76, 30, 144, 152, 14)}"/>')
+    art.append(f'<path class="scan" stroke="{TURMERIC}" stroke-width="3" stroke-opacity=".8" d="M{hx - 70} 34h132"/>')
+    # The phone.
+    fx = 262 if m else 254
+    pw = 112
+    art.append(f'<path class="beam" stroke="{TURMERIC}" stroke-width="4" stroke-dasharray="5 8" d="M{hx + 76} 106H{fx - 8}"/>')
+    art.append(f'<rect x="{fx}" y="26" width="{pw}" height="160" rx="13" fill="{INDIGO_D}" stroke="{IVORY}" stroke-width="3"/>' + rect(fx + 9, 42, pw - 18, 126, IVORY)
+               + f'<path stroke="{IVORY}" stroke-width="3" stroke-linecap="round" d="M{fx + pw / 2 - 10} 34h20M{fx + pw / 2 - 6} 177h12"/>')
+    names = ["Palm", "Index", "L shape", "Fist"]
+    css = ""
+    for k, s in enumerate(names):
+        art.append(f'<g class="n{k}">{thread(LEAF, weave(rhomb(fx + pw / 2, 72, 17, 17), 54, 90, 4, 0.4, 3), 3)}<path stroke="{IVORY}" stroke-width="4" d="M{fx + pw / 2 - 7} 72l5 6 9-11"/>'
+                   f'{text(s, fx + pw / 2, 121, 23, INDIGO_D, "middle")}{text("254 ms", fx + pw / 2, 149, 19, MADDER, "middle")}</g>')
+        a = k * 25
+        lag = 100 * 0.254 / T
+        css += frames(f"n{k}", [(0, "opacity:0")] + ([(a + 1 + lag - 0.1, "opacity:0"), (a + 1 + lag, "opacity:1")]) + [(a + 21.5, "opacity:1"), (a + 22, "opacity:0"), (100, "opacity:0")])
+        css += f".n{k}{{animation-name:n{k}" + ("" if k == 0 else ";opacity:0") + "}"
+    poses = {"f0": (1, 1, 1, 0), "f1": (1, 0, 0, 0), "f2": (1, 0, 0, 0), "f3": (1, 0, 0, 0), "th": (1, 0, 1, 0)}
+    for cls, st in poses.items():
+        low = "scale(.45)" if cls == "th" else "scaleY(.2)"
+        tr = lambda v: "transform:none" if v else f"transform:{low}"
+        pts = []
+        for k in range(4):
+            pts += [(k * 25 + 1, tr(st[k])), (k * 25 + 22, tr(st[k]))]
+        css += frames(cls, [(0, tr(st[0]))] + pts + [(100, tr(st[0]))]) + f".{cls}{{animation-name:{cls}}}"
+    # Food.
+    ox, oy = (0, 192) if m else (half, 0)
+    cx, cy = ox + 128, oy + 106
+    F = 9
+    art.append(f'<path stroke="{TURMERIC}" stroke-width="4" stroke-dasharray="8 7" d="' + (f"M20 {oy + 8}H{W - 20}" if m else f"M{half} 26V186") + '"/>')
+    art.append(thread(IVORY, weave(oval(cx, cy, 72, 72), cy - 74, cy + 74, 3, 0.8)) + thread("#E3D3B4", weave(oval(cx, cy, 57, 57), cy - 60, cy + 60, 4, 0.8)))
+    def w(f, col, seed=1, row=3, bleed=0.6):
+        return thread(col, weave(f, -60, 60, seed, bleed, row), row + 0.1)
+    pizza = w(oval(0, 0, 48, 48), "#C77A33") + w(oval(0, 0, 41, 41), "#F5C544") \
+        + w(many([oval(x, y, 8, 8) for x, y in ((-20, -16), (12, -24), (22, 6), (-4, 22), (-27, 10), (0, -2))]), "#C5302E") + f'<path stroke="#C77A33" stroke-width="2.5" d="M0-41V41M-36-20L36 20M-36 20L36-20"/>'
+    def hole(f, r):
+        gap = oval(0, 0, r, r)
+        return lambda y: [p for a, b in f(y) for p in ([(a, gap(y)[0][0]), (gap(y)[0][1], b)] if gap(y) else [(a, b)])]
+    donut = w(hole(oval(0, 0, 47, 47), 14), "#C98A4B") + w(hole(oval(0, 0, 40, 40), 19), "#F27FA5") \
+        + "".join(f'<path stroke="{c_}" stroke-width="4" stroke-linecap="round" d="M{x} {y}l{u} {v}"/>' for x, y, u, v, c_ in ((-28, -12, 5, 4, IVORY), (-8, -31, 6, 1, TURMERIC), (18, -24, 4, 5, WATER), (29, 4, 0, 6, IVORY), (14, 26, 6, -3, TURMERIC), (-14, 28, 5, 3, WATER), (-30, 10, 3, 5, TURMERIC)))
+    samosa = w(lambda y: [(-(y + 42) * 0.62, (y + 42) * 0.62)] if -42 < y < 30 else [(-40, 40)] if 30 <= y < 36 else [], "#D9943A") \
+        + w(lambda y: [(-(y + 34) * 0.12 - 3, (y + 34) * 0.12 + 3)] if -30 < y < 28 else [], "#EDB45C") + f'<path stroke="#A9661F" stroke-width="3" d="M-36 28q6 7 12 0t12 0 12 0 12 0 12 0 12 0"/>'
+    tx = ox + (236 if m else 226)
+    for k, (dish, (name, cal)) in enumerate(zip((pizza, donut, samosa), CALORIES)):
+        art.append(f'<g class="d d{k}" style="transform-origin:{n(cx)}px {n(cy)}px"><g transform="translate({n(cx)} {n(cy)})">{dish}</g></g>')
+        art.append(f'<g class="g{k}">{text(name, tx, cy - 6, 33, IVORY)}{text(f"{cal} calories", tx, cy + 26, 23, TURMERIC)}</g>')
+        a, b = k * 100 / 3, (k + 1) * 100 / 3
+        rest = "transform:scale(.2) rotate(-60deg);opacity:0"
+        css += frames(f"d{k}", ([(0, rest)] if k else []) + [(a, rest), (a + 4, "transform:scale(1.06);opacity:1"), (a + 5.5, "transform:none;opacity:1"), (b - 3, "transform:none;opacity:1"), (b, "transform:scale(.2) rotate(60deg);opacity:0"), (100, rest)][: None if k < 2 else -1])
+        css += frames(f"g{k}", ([(0, "opacity:0")] if k else []) + [(a, "opacity:0"), (a + 11, "opacity:0"), (a + 13, "opacity:1"), (b - 3, "opacity:1"), (b - 1, "opacity:0"), (100, "opacity:0")])
+        css += f".d{k}{{animation-name:d{k}" + (";opacity:0" if k else "") + f"}}.g{k}{{animation-name:g{k}" + (";opacity:0" if k else "") + "}"
+    art.append(f'<path stroke="{WATER}" stroke-width="4" d="{corners(cx - 80, cy - 80, 160, 160, 14)}"/>')
+    art.append(f'<path class="scan2" stroke="{WATER}" stroke-width="3" stroke-opacity=".9" d="M{n(cx - 74)} {n(cy - 76)}h148"/>')
+    css += (
+        f".f0,.f1,.f2,.f3,.th,.n0,.n1,.n2,.n3{{animation-duration:{T}s;animation-iteration-count:infinite}}"
+        f".d,.g0,.g1,.g2{{animation-duration:{F}s;animation-iteration-count:infinite}}"
+        "@keyframes scan{0%,100%{transform:none}50%{transform:translateY(144px)}}.scan{animation:scan 2.25s ease-in-out infinite}"
+        "@keyframes scan2{0%{transform:none;opacity:1}28%{transform:translateY(152px);opacity:1}32%,96%{transform:translateY(152px);opacity:0}100%{transform:none;opacity:0}}.scan2{opacity:0;animation:scan2 3s ease-in-out infinite}"
+        "@keyframes beam{to{stroke-dashoffset:-13}}.beam{animation:beam .5s linear infinite}"
+    )
+    frame("prodigy", m, "A hand changes from open palm to pointing to a fist and a phone names each gesture in 254 milliseconds. Beside it, a scanner names pizza, donuts and samosa with their calories.",
+          MADDER, (TURMERIC, INDIGO), "".join(art), css, h=H)
 
 
 # Skills: one weft thread runs through every row of names. ---------------------
@@ -486,8 +667,10 @@ if __name__ == "__main__":
         hero(mobile)
         shopsphere(mobile)
         anomaly(mobile)
-        leaderboard(mobile)
+        sales(mobile)
         historiai(mobile)
+        recruitronix(mobile)
+        prodigy(mobile)
         skills(mobile)
     tag("linkedin", "LinkedIn", INDIGO, IVORY)
     tag("email", "Email me", MADDER, IVORY)

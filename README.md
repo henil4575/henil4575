@@ -12,6 +12,21 @@ I'm a master's student in computer science at Indiana University Bloomington, gr
 
 ## Projects
 
+<a href="https://github.com/henil4575/HistoriAI-Chatbot-for-Indian-Heritage-sites">
+  <picture>
+    <source media="(max-width: 767px)" srcset="assets/historiai-mobile.svg">
+    <img src="assets/historiai.svg" width="100%" alt="A question hops down the steps of an Indian stepwell into the water, gathers three passages, and climbs back out as an answer.">
+  </picture>
+</a>
+
+### [HistoriAI](https://github.com/henil4575/HistoriAI-Chatbot-for-Indian-Heritage-sites)
+
+A chatbot for exploring India's heritage sites. It looks answers up in a curated knowledge base, adds live web search, and can listen and read aloud. The repository holds the Angular app.
+
+**Built with** Angular, TypeScript, LangChain, RAG, LLaMA
+
+<br>
+
 <a href="https://github.com/henil4575/ShopSphere-Retail-Analytics">
   <picture>
     <source media="(max-width: 767px)" srcset="assets/shopsphere-mobile.svg">
@@ -36,54 +51,62 @@ An online grocery store and the back office that runs it. Shoppers get search, d
 
 ### [Anomaly detection in surveillance video](https://github.com/henil4575/Anomaly-Detection-with-CNN-LSTM-Architecture)
 
-Which network is best at spotting trouble on camera? This study pairs DenseNet121, ResNet50 and VGG16 with an LSTM, trains them on the UCF Crime dataset and fine-tunes on footage recorded in a lab. I presented it at the SDSTD 2025 international conference.
+Which network is best at spotting trouble on camera? This study pairs DenseNet121, ResNet50 and VGG16 with an LSTM, trains them on the UCF Crime dataset and fine-tunes on footage recorded in a lab.
+
+**Research paper:** *CNN-LSTM Hybrid Models for Temporal Anomaly Detection in Surveillance Videos*, presented at the International Conference on Synergetic Development through Smart Technologies and Digital Transformation 2025 (SDSTD 2025), organized by CVM University.
 
 **Built with** Python, TensorFlow, Keras, OpenCV
 
 <br>
 
-<a href="https://github.com/henil4575/Dynamic-Leaderboard-Ranking-System">
+<a href="https://github.com/henil4575/E-Commerce-Sales-Analytics-Dashboard">
   <picture>
-    <source media="(max-width: 767px)" srcset="assets/leaderboard-mobile.svg">
-    <img src="assets/leaderboard.svg" width="100%" alt="Five colored threads trade places on a live leaderboard, earning the badges Legend, Elite and Top 10.">
+    <source media="(max-width: 767px)" srcset="assets/sales-analytics-mobile.svg">
+    <img src="assets/sales-analytics.svg" width="100%" alt="Bars woven from the project's data, revenue by category from January to August 2024: Electronics $35.0k, Home appliances $18.6k, Sports $14.3k, Clothing $8.1k, Beauty $2.6k, Books $1.9k">
   </picture>
 </a>
 
-### [Dynamic leaderboard](https://github.com/henil4575/Dynamic-Leaderboard-Ranking-System)
+### [E-commerce sales analytics](https://github.com/henil4575/E-Commerce-Sales-Analytics-Dashboard)
 
-A live ranking API and dashboard. Each new score updates every player's rank, percentile and badge, and shows who is climbing and who is falling. Built by a team of three at Luddy Hacks 2026.
+A Flask API and React dashboard on a normalized seven-table SQL database. It manages orders and products, and reports revenue by category, region, month and payment method. The chart above is woven from the project's own 240 orders. Built with a teammate for a graduate database course.
 
-**Built with** Node.js, Express, MongoDB, React, OpenAPI, Docker
-
-<br>
-
-<a href="https://github.com/henil4575/HistoriAI-Chatbot-for-Indian-Heritage-sites">
-  <picture>
-    <source media="(max-width: 767px)" srcset="assets/historiai-mobile.svg">
-    <img src="assets/historiai.svg" width="100%" alt="A question hops down the steps of an Indian stepwell into the water, gathers three passages, and climbs back out as an answer.">
-  </picture>
-</a>
-
-### [HistoriAI](https://github.com/henil4575/HistoriAI-Chatbot-for-Indian-Heritage-sites)
-
-A chatbot for exploring India's heritage sites. It looks answers up in a curated knowledge base, adds live web search, and can listen and read aloud. The repository holds the Angular app.
-
-**Built with** Angular, TypeScript, LangChain, RAG, LLaMA
+**Built with** Python, Flask, SQLite, React, Tailwind CSS, Recharts
 
 <br>
 
 ## Experience
 
-**Unnati Informatics**, intern, January to May 2025
+<picture>
+  <source media="(max-width: 767px)" srcset="assets/recruitronix-mobile.svg">
+  <img src="assets/recruitronix.svg" width="100%" alt="Recruitronix interviews a candidate: it asks a question out loud, transcribes the answer while reading lips, then flags the moment their eyes move to a phone.">
+</picture>
 
-- Built Recruitronix, an AI interview platform that cut manual screening time by 60%.
+### Unnati Informatics
+
+Intern, January to May 2025
+
+- Built Recruitronix, an AI interviewer that holds a spoken conversation with each candidate and helps HR teams evaluate them. It cut manual screening time by 60%.
+- Reached 76% accuracy in lip reading with deep learning, and used YOLOv9 to flag wandering eyes and objects in view.
 - Added a retrieval-based AI chatbot to the CampusDean ERP, used by 1,000+ students and faculty a month.
 - Turned 10,000+ student records into Power BI dashboards, cutting manual reporting by 40%.
 
-**Prodigy InfoTech**, machine learning intern, May to June 2024
+**Built with** LLaMA 3.3 70B, Google Speech-to-Text and Text-to-Speech, YOLOv9, React, Express, MSSQL
 
-- Put a hand gesture model with 91.3% accuracy into an Android app that responds in 254 ms.
-- Built a website that recognizes 50+ foods from a photo and estimates their calories.
+<br>
+
+<picture>
+  <source media="(max-width: 767px)" srcset="assets/prodigy-mobile.svg">
+  <img src="assets/prodigy.svg" width="100%" alt="A hand changes from open palm to pointing to a fist and a phone names each gesture in 254 milliseconds. Beside it, a scanner names pizza, donuts and samosa with their calories.">
+</picture>
+
+### Prodigy InfoTech
+
+Machine learning engineer intern, May to June 2024
+
+- Put a [hand gesture model](https://github.com/henil4575/Hand-Gesture-Detection-by-CNN) with 91.3% accuracy into an Android app that responds in 254 ms.
+- Built a website that [recognizes 50+ foods](https://github.com/henil4575/Food-and-calorie-detection-) from a photo and estimates their calories.
+
+**Built with** Python, TensorFlow, Keras, OpenCV, Android
 
 ## Tools I work with
 
