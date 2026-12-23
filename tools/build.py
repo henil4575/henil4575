@@ -116,6 +116,15 @@ def hero(mobile=False):
         body, css, defs)
 
 
+# Shapes ---------------------------------------------------------------------
+def oval(cx, cy, rx, ry):
+    return lambda y: [(cx - rx * k, cx + rx * k)] if abs(y - cy) < ry and (k := (1 - ((y - cy) / ry) ** 2) ** 0.5) else []
+
+
+def box(x, y, w, h):
+    return lambda yy: [(x, x + w)] if y <= yy < y + h else []
+
+
 # Project bands --------------------------------------------------------------
 BH = 208
 
@@ -325,89 +334,181 @@ def sales(m):
     frame("sales-analytics", m, label, TURMERIC, (PLUM, CORAL), "".join(art), css, h=H)
 
 
-# HistoriAI: a question goes down the stepwell and an answer comes back up.
+# HistoriAI: a chat about heritage sites, each answer arriving with a picture.
+def hole(f, r):
+    """The shape f with a round hole of radius r at the origin."""
+    gap = oval(0, 0, r, r)
+    return lambda y: [p for a, b in f(y) for p in ([(a, gap(y)[0][0]), (gap(y)[0][1], b)] if gap(y) else [(a, b)])]
+
+
+def slab(x, y, w, h):
+    """A block with stepped corners."""
+    def f(yy):
+        edge = min(yy - y, y + h - yy)
+        if edge < 0:
+            return []
+        i = 9 if edge < 4 else 4 if edge < 8 else 0
+        return [(x + i, x + w - i)]
+    return f
+
+
+PIC = 150  # height of a picture in the chat
+
+
+def paint(f, color, seed=1, bleed=0.5):
+    return thread(color, weave(f, 0, PIC, seed, bleed, 3), 3.1)
+
+
+def onion(cx, top, r, h):
+    """A bulbous dome that starts as a point at the top."""
+    def f(y):
+        t = (y - top) / h
+        if not 0 <= t < 1:
+            return []
+        k = (t / 0.3) ** 1.7 * 0.66 if t < 0.3 else 0.66 + 0.34 * (1 - ((0.64 - t) / 0.34) ** 2) if t < 0.64 else 1 - 0.2 * ((t - 0.64) / 0.36) ** 1.6
+        return [(cx - r * k, cx + r * k)]
+    return f
+
+
+def taj_mahal(w):
+    c, white, shade, dark = w / 2, "#FFF6E4", "#E9CFAE", "#8B4A55"
+    out = [rect(0, 0, w, 40, "#EE7B5B"), rect(0, 40, w, 34, "#F49A62"), rect(0, 74, w, 48, "#F9BE74")]
+    out.append(paint(oval(c + 58, 62, 17, 17), "#FFE2A0"))
+    out.append(rect(0, 122, w, 28, "#3D8B57") + rect(c - 26, 122, 52, 28, "#38A9A6"))
+    out.append(paint(many([rhomb(c + s * k, 124, 6, 17) for s in (-1, 1) for k in (44, 60, 76)]), "#1F5E3F"))
+    for x in (c - 88, c + 88):
+        out.append(paint(many([box(x - 4, 50, 8, 66), box(x - 7, 70, 14, 3), box(x - 7, 92, 14, 3), onion(x, 36, 6, 14)]), white))
+    out.append(paint(many([box(c - 100, 112, 200, 10)]), shade))
+    out.append(paint(many([box(c - 52, 72, 104, 41), box(c - 18, 64, 36, 9)]), white))
+    out.append(paint(many([onion(c, 18, 27, 48), onion(c - 36, 52, 11, 21), onion(c + 36, 52, 11, 21), box(c - 1.5, 8, 3, 12)]), white))
+    arch = lambda x, top, r, base: lambda y: [(x - r * min(1, ((y - top) / r) ** 0.6), x + r * min(1, ((y - top) / r) ** 0.6))] if top < y < base else []
+    out.append(paint(box(c - 19, 72, 38, 41), shade) + paint(arch(c, 78, 12, 113), dark))
+    out.append(paint(many([arch(c + s * 36, y, 6, y + 16) for s in (-1, 1) for y in (76, 96)]), dark))
+    out.append(f'<path class="glint" stroke="#FFF6E4" stroke-width="3" d="M{n(c - 18)} 131h16M{n(c + 2)} 131h14M{n(c - 10)} 138h22M{n(c - 20)} 144h12M{n(c + 6)} 144h14"/>')
+    return "".join(out)
+
+
+def somnath(w):
+    c, stone, shade, dark = w / 2 - 26, "#F0C080", "#D49A55", "#7A4326"
+    out = [rect(0, 0, w, 60, "#4FB3BF"), rect(0, 60, w, 42, "#8FD0C8"), rect(0, 102, w, 20, "#1C7F86")]
+    out.append(f'<path class="glint" stroke="#BFEDE6" stroke-width="3" d="' + "".join(f"M{x} {y}h18" for y, o in ((107, 0), (113, 17), (119, 6)) for x in range(o, int(w), 44)) + '"/>')
+    out.append(rect(0, 122, w, 28, "#E5B36B"))
+    def spire(cx, top, half, base=122):
+        def f(y):
+            t = (y - top) / (base - top)
+            return [(cx - half * t ** 0.55, cx + half * t ** 0.55)] if 0 < t < 1 else []
+        return f
+    # Hall with its stepped roof, then the tower with smaller towers on its shoulders.
+    hall = lambda y: [(c + 20, c + 118 - max(0, 92 - y) * 1.25)] if 58 < y < 122 else []
+    roof = lambda y: [(c + 74 - (y - 56) * 1.2, c + 74 + (y - 56) * 1.2)] if 56 < y < 92 else [(c + 24, c + 120)] if 92 <= y < 122 else []
+    out.append(paint(roof, shade) + paint(lambda y: roof(y) if int(y / 6) % 2 else [], stone, 2))
+    out.append(paint(many([box(c + 40 + i * 19, 97, 10, 26) for i in range(4)]), dark))
+    out.append(paint(many([spire(c - 27, 56, 19), spire(c + 27, 56, 19)]), shade, 3))
+    tower = spire(c, 18, 37)
+    out.append(paint(tower, stone, 4) + paint(lambda y: tower(y) if int(y / 3) % 4 == 0 else [], shade, 5))
+    out.append(paint(many([box(c - 3, 26, 6, 70)]), shade, 6) + paint(many([oval(c, 18, 9, 5), box(c - 2, 4, 3, 14)]), "#F7D9A0", 7))
+    out.append(paint(lambda y: [(c - 9, c + 9)] if 101 < y < 122 else [(c - 5, c + 5)] if 96 < y <= 101 else [], dark, 8))
+    out.append(f'<g class="flag" style="transform-origin:{n(c)}px 8px"><path fill="{CORAL}" d="M{n(c + 1)} 2l26 6-26 7z"/></g>')
+    out.append(paint(box(c - 52, 122, 180, 5), shade, 9))
+    return "".join(out)
+
+
+def konark(w):
+    c, stone, shade, dark = w / 2, "#F3C98B", "#B87A45", "#6B3A2A"
+    out = [rect(0, 0, w, 46, "#F2A03D"), paint(oval(c + 70, 40, 26, 26), "#FFE08A")]
+    out.append(rect(0, 40, w, 110, "#8E5233"))
+    out.append(paint(many([box(0, y, w, 3) for y in (40, 52, 128, 140)]), shade))
+    out.append(paint(many([rhomb(x, 47, 5, 5) for x in range(8, int(w), 16)] + [rhomb(x, 135, 5, 5) for x in range(8, int(w), 16)]), shade, 2))
+    out.append(paint(many([box(x, 62, 12, 58) for x in range(int(c) % 24 - 6, int(w), 24)]), "#7A432B", 3))
+    ring_ = lambda r0, r1, col, seed: thread(col, weave(hole(oval(0, 0, r1, r1), r0), -64, 64, seed, 0.5, 3), 3.1)
+    spokes = "".join(f'<g transform="rotate({k * 45})"><path stroke="{stone}" stroke-width="7" d="M0-12V-46"/><path fill="{stone}" d="M0-39l8 9-8 9-8-9z"/><path fill="{dark}" d="M0-34l3.500 4-3.500 4-3.500-4z"/></g>'
+                     f'<path stroke="{shade}" stroke-width="3" d="M0-12V-46" transform="rotate({k * 45 + 22.5})"/>' for k in range(8))
+    beads = "".join(f'<circle r="2.6" cy="-52.500" fill="{dark}" transform="rotate({k * 15})"/>' for k in range(24))
+    out.append(f'<g transform="translate({n(c)} 82)"><circle r="62" fill="{dark}"/><g class="wheel">{ring_(46, 59, stone, 4)}{beads}{spokes}{ring_(6, 15, stone, 5)}<circle r="6" fill="{dark}"/></g></g>')
+    return "".join(out)
+
+
+SITES = [
+    ("Taj Mahal", "the Taj Mahal", "Agra, Uttar Pradesh", ["Built by Shah Jahan in memory", "of his wife, Mumtaz Mahal."], taj_mahal),
+    ("Somnath Temple", "the Somnath Temple", "Prabhas Patan, Gujarat", ["Rebuilt many times over the", "centuries, most recently in 1951."], somnath),
+    ("Konark Sun Temple", "the Konark Sun Temple", "Konark, Odisha", ["A 13th-century temple shaped", "like the sun god's chariot."], konark),
+]
+
+
 def historiai(m):
-    W, T, N = size(m), 9, 7
-    pool = 96 if m else 150
-    sw = (W - pool) / 2 / N
-    y0, rise = 48, 18
-    c = W / 2
-    tone = ["#F7D9A0", "#F2BE62", "#EB9F3C", "#DE7B36", "#C95638", "#A93A40", "#82294A"]
-    art = []
-    # Hanging lamps between the walls.
-    for i, dx in enumerate((-0.17, 0, 0.17)):
-        lx, ly = c + dx * W, 34 if i == 1 else 26
-        lamp = thread(TURMERIC, weave(rhomb(lx, ly + 14, 9, 12), ly, ly + 28, 70 + i, 0.5, 3), 3) + thread(IVORY, weave(rhomb(lx, ly + 14, 4, 5), ly, ly + 28, 71 + i, 0.2, 3), 3)
-        art.append(f'<g class="lamp" style="transform-origin:{n(lx)}px 10px;animation-delay:{-i * 0.9}s"><path stroke="{TURMERIC}" stroke-width="2" d="M{n(lx)} 10V{ly + 4}"/>{lamp}</g>')
-    for i in range(N):
-        y = y0 + i * rise
-        for side in (0, 1):
-            x = i * sw if side == 0 else W - (i + 1) * sw
-            art.append(thread(tone[i], weave(lambda yy, x=x: [(x, x + sw + 0.5)], y, BH, 80 + i * 2 + side, 0.7)))
-            shade = [rhomb(x + sw / 2, yy, sw * 0.36, 9) for yy in range(y + 18, BH, 24)]
-            art.append(f'<g opacity=".28">{thread(PLUM_D, weave(many(shade), y, BH, 90 + i, 1))}</g>')
-            art.append(rect(x, y, sw + 0.5, 4, IVORY, ' opacity=".55"'))
-    wy = 172
-    x0, x1 = N * sw, W - N * sw
-    art.append(rect(x0, wy, x1 - x0, 40, "#1C7F86"))
-    for i, yy in enumerate((178, 186, 194)):
-        dash = "".join(f"M{n(x)} {yy}h14" for x in range(int(x0) - 30 + i * 9, int(x1) + 30, 26))
-        art.append(f'<g clip-path="url(#pool)"><path class="wave" style="animation-delay:{-i * 0.7}s" stroke="#7FE0D6" stroke-width="3" d="{dash}"/></g>')
-    # Ripples.
-    for k in range(2):
-        art.append(f'<g clip-path="url(#pool)"><ellipse class="rip r{k}" cx="{n(c)}" cy="{wy + 8}" rx="60" ry="13" stroke="{IVORY}" stroke-width="3"/></g>')
-    # Passages found in the water.
-    for k, dx in enumerate((-32, 0, 32)):
-        art.append(f'<g class="find f{k}"><g transform="translate({n(c + dx * (0.8 if m else 1.2))} {wy + 6})">{thread(WATER, weave(rhomb(0, 0, 10, 12), -12, 12, 5 + k, 0.4, 3), 3)}{thread(IVORY, weave(rhomb(0, 0, 4, 5), -6, 6, 5, 0.2, 3), 3)}</g></g>')
-    # The question and the answer.
-    def token(cls, fill, mark, ink):
-        g = thread(PLUM_D, weave(rhomb(0, 0, 25, 25), -26, 26, 3, 0.5, 3), 3) + thread(fill, weave(rhomb(0, 0, 21, 21), -22, 22, 4, 0.5, 3), 3)
-        return f'<g class="{cls}">{g}{mark(ink)}</g>'
-    art.append(token("ask", IVORY, lambda k: text("?", 0, 9, 27, k, "middle"), MADDER))
-    art.append(token("tell", TURMERIC, lambda k: f'<path stroke="{k}" stroke-width="3.4" stroke-linecap="round" d="M-8-5H8M-10 1H10M-7 7H5"/>', PLUM_D))
-    # Hop down for 38% of the loop, up again for the last 38%.
-    def hops(start, end, pts):
-        out, k = [], len(pts) - 1
-        for i in range(k):
-            a, b = pts[i], pts[i + 1]
-            t0, t1 = start + (end - start) * i / k, start + (end - start) * (i + 1) / k
-            out.append((t0, f"opacity:1;transform:translate({n(a[0])}px,{n(a[1])}px);animation-timing-function:cubic-bezier(.3,.5,.6,1)"))
-            out.append((t0 + (t1 - t0) * 0.5, f"opacity:1;transform:translate({n((a[0] + b[0]) / 2)}px,{n(min(a[1], b[1]) - 13)}px);animation-timing-function:cubic-bezier(.5,0,.8,.5)"))
-        out.append((end, f"opacity:1;transform:translate({n(pts[-1][0])}px,{n(pts[-1][1])}px)"))
-        return out
-    down = [((i + 0.5) * sw, y0 + i * rise - 21) for i in range(N)]
-    up = [(W - x, y) for x, y in reversed(down)]
-    ask = [(0, f"opacity:0;transform:translate(-30px,{y0 - 40}px)")] + hops(3, 34, down) + [(38, f"opacity:1;transform:translate({n(c)}px,{wy - 12}px)"), (41, f"opacity:0;transform:translate({n(c)}px,{wy + 26}px)"), (100, f"opacity:0;transform:translate({n(c)}px,{wy + 26}px)")]
-    tell = [(0, f"opacity:0;transform:translate({n(c)}px,{wy - 40}px) scale(.4)"), (57, f"opacity:0;transform:translate({n(c)}px,{wy - 44}px) scale(.4)"), (60, f"opacity:1;transform:translate({n(c)}px,{wy - 48}px)"), (64, f"opacity:1;transform:translate({n(c)}px,{wy - 48}px)")] \
-        + hops(67, 97, up) + [(100, f"opacity:0;transform:translate({W + 30}px,{y0 - 40}px)")]
-    css = frames("ask", ask) + frames("tell", tell)
-    css += frames("rip", [(0, "opacity:0;transform:scale(.1)"), (39, "opacity:0;transform:scale(.1)"), (41, "opacity:1"), (55, "opacity:0;transform:scale(1.3)"), (100, "opacity:0;transform:scale(1.3)")])
-    for k, dx in enumerate((32, 0, -32)):
-        gx = dx * (0.8 if m else 1.2)
-        css += frames(f"f{k}", [(0, "opacity:0"), (43 + k * 1.5, "opacity:0;transform:none"), (47 + k * 1.5, f"opacity:1;transform:translateY(-30px)"),
-                                (54, "opacity:1;transform:translateY(-34px)"), (59, f"opacity:0;transform:translate({n(gx)}px,-54px)"), (100, f"opacity:0;transform:translate({n(gx)}px,-54px)")])
-        css += f".f{k}{{animation-name:f{k}}}"
-    css += (
-        f".ask,.tell,.find,.rip{{animation-duration:{T}s;animation-iteration-count:infinite}}.find,.rip{{opacity:0}}"
-        f".ask{{transform:translate({n(down[2][0])}px,{n(down[2][1])}px);animation-name:ask}}.tell{{transform:translate({n(up[4][0])}px,{n(up[4][1])}px);animation-name:tell}}"
-        f".rip{{transform-origin:{n(c)}px {wy + 8}px;animation-name:rip}}.r1{{animation-delay:.25s}}"
-        "@keyframes wave{to{transform:translateX(26px)}}.wave{animation:wave 2.4s linear infinite}"
-        "@keyframes lamp{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}.lamp{animation:lamp 3.6s ease-in-out infinite}"
+    W, H, T = size(m), 446 if m else 320, 27
+    bx, by = (14, 82) if m else (102, 80)
+    bw = W - 28 if m else 640
+    bh = 290 if m else 172
+    pw = bw - 22 if m else 252
+    px, py = bx + 11, by + 11
+    art = [thread(PLUM_D, weave(many([ring((i + 0.5) * 72, (j + 0.5) * 112, 36, 56, 7) for i in range(int(W / 72) + 1) for j in range(5)]), 12, H - 12, 3))]
+    # The assistant.
+    ax, ay = (35, 47) if m else (54, by + 36)
+    r = 21 if m else 36
+    art.append(thread(TURMERIC, weave(rhomb(ax, ay, r, r), ay - r, ay + r, 2, 0.6, 3), 3.1) + thread(MADDER, weave(rhomb(ax, ay, r * 0.8, r * 0.8), ay - r, ay + r, 3, 0.4, 3), 3.1)
+               + thread(IVORY, weave(rhomb(ax, ay, r * 0.66, r * 0.66), ay - r, ay + r, 4, 0.4, 3), 3.1))
+    e = r / 36
+    art.append(f'<g class="blink" style="transform-origin:{ax}px {n(ay - 3 * e)}px">{rect(ax - 9 * e, ay - 7 * e, 6 * e, 8 * e, INDIGO_D)}{rect(ax + 3 * e, ay - 7 * e, 6 * e, 8 * e, INDIGO_D)}</g><path stroke="{MADDER}" stroke-width="{n(3 * e)}" d="M{n(ax - 8 * e)} {n(ay + 5 * e)}q{n(8 * e)} {n(8 * e)} {n(16 * e)} 0"/>')
+    fs, defs = (20 if m else 21), []
+    for k, (name, asked, place, fact, draw) in enumerate(SITES):
+        d = f'style="animation-delay:{k * T / 3:.2f}s"'
+        # The question, typed out.
+        q = f"Tell me about {asked}"
+        tw = text_width(q, fs)
+        pad = 13 if m else 16
+        qx = W - (14 if m else 40) - tw - 2 * pad
+        defs.append(f'<clipPath id="q{k}"><rect class="type" x="{n(qx + pad - 2)}" y="28" width="{n(tw + 6)}" height="38" style="transform-origin:{n(qx + pad - 2)}px 0;animation-delay:{k * T / 3:.2f}s"/></clipPath>')
+        art.append(f'<g class="user k{k}" {d}>{thread(TURMERIC, weave(slab(qx, 27, tw + 2 * pad, 40), 27, 67, 5, 0.6), 4)}<g clip-path="url(#q{k})">{text(q, qx + pad, 54, fs, PLUM_D)}</g></g>')
+        # Thinking.
+        dx, dy = bx, by
+        art.append(f'<g class="think" {d}>{thread(IVORY, weave(slab(dx, dy, 82, 40), dy, dy + 40, 6, 0.6), 4)}'
+                   + "".join(f'<circle class="dot3" style="animation-delay:{i * 0.16:.2f}s" cx="{dx + 23 + i * 18}" cy="{dy + 21}" r="5" fill="{MADDER}"/>' for i in range(3)) + "</g>")
+        # The answer.
+        defs.append(f'<clipPath id="p{k}"><rect class="pic" x="{px}" y="{py}" width="{pw}" height="{PIC}" style="transform-origin:0 {py}px;animation-delay:{k * T / 3:.2f}s"/></clipPath>')
+        tx = bx + 18 if m else px + pw + 24
+        ty = py + PIC + 35 if m else by + 45
+        lines = text(name, tx, ty, 28 if m else 30, INDIGO_D)
+        more = text(place, tx, ty + (27 if m else 30), fs, MADDER)
+        last = "".join(text(s, tx, ty + (55 if m else 65) + i * 26, fs, INDIGO_D) for i, s in enumerate(fact))
+        sx, sy = bx + bw - 34, (ty - 9 if m else by + bh - 24)
+        horn = (f'<path fill="{MADDER}" d="M{sx - 14} {sy - 4}h6l8-7v22l-8-7h-6z"/><path class="arc" stroke="{MADDER}" stroke-width="2.6" stroke-linecap="round" d="M{sx + 5} {sy - 5}q4 5 0 10"/>'
+                f'<path class="arc a2" stroke="{MADDER}" stroke-width="2.6" stroke-linecap="round" d="M{sx + 10} {sy - 9}q8 9 0 18"/>')
+        art.append(f'<g class="bot k{k}" {d}>{thread(IVORY, weave(slab(bx, by, bw, bh), by, by + bh, 7, 0.6), 4)}'
+                   f'<g clip-path="url(#p{k})"><g transform="translate({px} {py})">{draw(pw)}</g></g>'
+                   f'<g class="l1" {d}>{lines}</g><g class="l2" {d}>{more}</g><g class="l3" {d}>{last}{horn}</g></g>')
+    # The box where the next question goes.
+    iy, ix, iw = by + bh + 12, bx, (bw if m else W - bx - 40)
+    art.append(thread(PLUM_D, weave(slab(ix, iy, iw, 36), iy, iy + 36, 8, 0.6), 4) + f'<path stroke="{TURMERIC}" stroke-width="2.5" d="M{ix + 10} {iy + 35}H{ix + iw - 10}"/>'
+               + text("Ask about India's heritage", ix + 18, iy + 25, 19, "#CDAFCB") + f'<path class="caret" stroke="{TURMERIC}" stroke-width="2.5" d="M{ix + 12} {iy + 9}v18"/>')
+    mx = ix + iw - 62
+    art.append(f'<path stroke="{IVORY}" stroke-width="7" stroke-linecap="round" d="M{mx} {iy + 11}v7"/><path stroke="{IVORY}" stroke-width="2.4" stroke-linecap="round" d="M{mx - 8} {iy + 17}q0 8 8 8t8-8M{mx} {iy + 25}v4"/>'
+               f'<path fill="{TURMERIC}" d="M{mx + 26} {iy + 8}l22 10-22 10 5-10z"/>')
+    on, off = "opacity:1", "opacity:0"
+    css = (
+        frames("user", [(0, f"{off};transform:translateY(10px)"), (1.2, f"{on};transform:none"), (31.6, f"{on};transform:none"), (32.8, f"{off};transform:none"), (100, f"{off};transform:none")])
+        + frames("type", [(0, "transform:scaleX(0)"), (1.4, "transform:scaleX(0)"), (7, "transform:scaleX(1)"), (100, "transform:scaleX(1)")])
+        + frames("think", [(0, off), (7.8, off), (8.2, on), (11.6, on), (12, off), (100, off)])
+        + frames("bot", [(0, off), (11.8, off), (12.4, on), (31.6, on), (32.8, off), (100, off)])
+        + frames("pic", [(0, "transform:scaleY(0)"), (12.4, "transform:scaleY(0);animation-timing-function:steps(25)"), (18.5, "transform:scaleY(1)"), (100, "transform:scaleY(1)")])
+        + "".join(frames(f"l{i + 1}", [(0, off), (t, off), (t + 1.4, on), (100, on)]) for i, t in enumerate((14, 15.6, 17.2)))
+        + f".user,.type,.think,.bot,.pic,.l1,.l2,.l3{{animation-duration:{T}s;animation-iteration-count:infinite;animation-timing-function:linear;animation-fill-mode:both}}"
+        + "".join(f".{c}{{animation-name:{c}}}" for c in ("user", "type", "think", "bot", "pic", "l1", "l2", "l3"))
+        + ".think,.k1,.k2{opacity:0}"
+        "@keyframes dot3{0%,60%,100%{transform:none}30%{transform:translateY(-6px)}}.dot3{animation:dot3 .9s ease-in-out infinite}"
+        "@keyframes blink{0%,92%,100%{transform:none}96%{transform:scaleY(.1)}}.blink{animation:blink 4s infinite}"
+        "@keyframes caret{0%,49%{opacity:1}50%,100%{opacity:0}}.caret{animation:caret 1.1s infinite}"
+        "@keyframes arc{0%,100%{opacity:.15}40%{opacity:1}}.arc{animation:arc 1.2s infinite}.a2{animation-delay:.2s}"
+        "@keyframes wheel{to{transform:rotate(360deg)}}.wheel{animation:wheel 26s linear infinite}"
+        "@keyframes flag{0%,100%{transform:none}50%{transform:skewY(10deg) scaleX(.86)}}.flag{animation:flag 1.3s ease-in-out infinite}"
+        "@keyframes glint{0%,100%{transform:none}50%{transform:translateX(7px)}}.glint{animation:glint 3s ease-in-out infinite}"
     )
-    frame("historiai", m, "A question hops down the steps of an Indian stepwell into the water, gathers three passages, and climbs back out as an answer.",
-          PLUM, (TURMERIC, MADDER), "".join(art), css, f'<clipPath id="pool"><rect x="{n(x0)}" y="{wy}" width="{n(x1 - x0)}" height="36"/></clipPath>')
+    frame("historiai", m, "A chat with HistoriAI. Someone asks about the Taj Mahal, the Somnath Temple and the Konark Sun Temple, and each answer arrives with a woven picture of the site.",
+          PLUM, (TURMERIC, MADDER), "".join(art), css, "".join(defs), h=H)
 
 
 # Experience -----------------------------------------------------------------
 SKIN, SKIN_D = "#C98A5B", "#A56A40"
-
-
-def oval(cx, cy, rx, ry):
-    return lambda y: [(cx - rx * k, cx + rx * k)] if abs(y - cy) < ry and (k := (1 - ((y - cy) / ry) ** 2) ** 0.5) else []
-
-
-def box(x, y, w, h):
-    return lambda yy: [(x, x + w)] if y <= yy < y + h else []
 
 
 def corners(x, y, w, h, a=10):
@@ -560,9 +661,6 @@ def prodigy(m):
         return thread(col, weave(f, -60, 60, seed, bleed, row), row + 0.1)
     pizza = w(oval(0, 0, 48, 48), "#C77A33") + w(oval(0, 0, 41, 41), "#F5C544") \
         + w(many([oval(x, y, 8, 8) for x, y in ((-20, -16), (12, -24), (22, 6), (-4, 22), (-27, 10), (0, -2))]), "#C5302E") + f'<path stroke="#C77A33" stroke-width="2.5" d="M0-41V41M-36-20L36 20M-36 20L36-20"/>'
-    def hole(f, r):
-        gap = oval(0, 0, r, r)
-        return lambda y: [p for a, b in f(y) for p in ([(a, gap(y)[0][0]), (gap(y)[0][1], b)] if gap(y) else [(a, b)])]
     donut = w(hole(oval(0, 0, 47, 47), 14), "#C98A4B") + w(hole(oval(0, 0, 40, 40), 19), "#F27FA5") \
         + "".join(f'<path stroke="{c_}" stroke-width="4" stroke-linecap="round" d="M{x} {y}l{u} {v}"/>' for x, y, u, v, c_ in ((-28, -12, 5, 4, IVORY), (-8, -31, 6, 1, TURMERIC), (18, -24, 4, 5, WATER), (29, 4, 0, 6, IVORY), (14, 26, 6, -3, TURMERIC), (-14, 28, 5, 3, WATER), (-30, 10, 3, 5, TURMERIC)))
     samosa = w(lambda y: [(-(y + 42) * 0.62, (y + 42) * 0.62)] if -42 < y < 30 else [(-40, 40)] if 30 <= y < 36 else [], "#D9943A") \
