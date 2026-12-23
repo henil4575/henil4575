@@ -14,9 +14,9 @@ I'm a master's student in computer science at Indiana University Bloomington, gr
 
 ## Projects
 
-<table><tr><td>
-
-### [HistoriAI](https://github.com/henil4575/HistoriAI-Chatbot-for-Indian-Heritage-sites)
+<table>
+<thead><tr><th align="left"><a href="https://github.com/henil4575/HistoriAI-Chatbot-for-Indian-Heritage-sites">HistoriAI</a></th></tr></thead>
+<tbody><tr><td>
 
 <p>
   <a href="https://github.com/henil4575/HistoriAI-Chatbot-for-Indian-Heritage-sites">
@@ -33,13 +33,14 @@ A chatbot for exploring India's heritage sites. It looks answers up in a curated
 
 <p></p>
 
-</td></tr></table>
+</td></tr></tbody>
+</table>
 
 <br>
 
-<table><tr><td>
-
-### [ShopSphere](https://github.com/henil4575/ShopSphere-Retail-Analytics)
+<table>
+<thead><tr><th align="left"><a href="https://github.com/henil4575/ShopSphere-Retail-Analytics">ShopSphere</a></th></tr></thead>
+<tbody><tr><td>
 
 <p>
   <a href="https://github.com/henil4575/ShopSphere-Retail-Analytics">
@@ -56,13 +57,14 @@ An online grocery store and the back office that runs it. Shoppers get search, d
 
 <p></p>
 
-</td></tr></table>
+</td></tr></tbody>
+</table>
 
 <br>
 
-<table><tr><td>
-
-### [Anomaly detection in surveillance video](https://github.com/henil4575/Anomaly-Detection-with-CNN-LSTM-Architecture)
+<table>
+<thead><tr><th align="left"><a href="https://github.com/henil4575/Anomaly-Detection-with-CNN-LSTM-Architecture">Anomaly detection in surveillance video</a></th></tr></thead>
+<tbody><tr><td>
 
 <p>
   <a href="https://github.com/henil4575/Anomaly-Detection-with-CNN-LSTM-Architecture">
@@ -81,13 +83,14 @@ Which network is best at spotting trouble on camera? This study pairs DenseNet12
 
 <p></p>
 
-</td></tr></table>
+</td></tr></tbody>
+</table>
 
 <br>
 
-<table><tr><td>
-
-### [E-commerce sales analytics](https://github.com/henil4575/E-Commerce-Sales-Analytics-Dashboard)
+<table>
+<thead><tr><th align="left"><a href="https://github.com/henil4575/E-Commerce-Sales-Analytics-Dashboard">E-commerce sales analytics</a></th></tr></thead>
+<tbody><tr><td>
 
 <p>
   <a href="https://github.com/henil4575/E-Commerce-Sales-Analytics-Dashboard">
@@ -104,17 +107,16 @@ A Flask API and React dashboard on a normalized seven-table SQL database. It man
 
 <p></p>
 
-</td></tr></table>
+</td></tr></tbody>
+</table>
 
 <br>
 
 ## Experience
 
-<table><tr><td>
-
-### Unnati Informatics
-
-Intern, January to May 2025
+<table>
+<thead><tr><th align="left">Unnati Informatics</th></tr></thead>
+<tbody><tr><td>
 
 <p>
   <picture>
@@ -122,6 +124,8 @@ Intern, January to May 2025
     <img src="assets/recruitronix.svg" width="100%" alt="Recruitronix interviews a candidate: it asks a question out loud, transcribes the answer while reading lips, then flags the moment their eyes move to a phone.">
   </picture>
 </p>
+
+**Intern**, January to May 2025
 
 - Built Recruitronix, an AI interviewer that holds a spoken conversation with each candidate and helps HR teams evaluate them. It cut manual screening time by 60%.
 - Reached 76% accuracy in lip reading with deep learning, and used YOLOv9 to flag wandering eyes and objects in view.
@@ -132,15 +136,14 @@ Intern, January to May 2025
 
 <p></p>
 
-</td></tr></table>
+</td></tr></tbody>
+</table>
 
 <br>
 
-<table><tr><td>
-
-### Prodigy InfoTech
-
-Machine learning engineer intern, May to June 2024
+<table>
+<thead><tr><th align="left">Prodigy InfoTech</th></tr></thead>
+<tbody><tr><td>
 
 <p>
   <picture>
@@ -149,6 +152,8 @@ Machine learning engineer intern, May to June 2024
   </picture>
 </p>
 
+**Machine learning engineer intern**, May to June 2024
+
 - Put a [hand gesture model](https://github.com/henil4575/Hand-Gesture-Detection-by-CNN) with 91.3% accuracy into an Android app that responds in 254 ms.
 - Built a website that [recognizes 50+ foods](https://github.com/henil4575/Food-and-calorie-detection-) from a photo and estimates their calories.
 
@@ -156,7 +161,8 @@ Machine learning engineer intern, May to June 2024
 
 <p></p>
 
-</td></tr></table>
+</td></tr></tbody>
+</table>
 
 <br>
 
